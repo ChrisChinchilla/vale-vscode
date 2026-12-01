@@ -176,7 +176,7 @@ The troubleshooting commands are **Vale: Show Diagnostics**, **Vale: Show Config
 
 The Vale language server starts only when it is needed. When your workspace has a Vale config file (`.vale.ini`, `_vale.ini`, or `.config/vale.ini`), when `vale.valeCLI.config` is set (including a configuration outside the workspace), when you open a file whose language is listed in `vale.startOnLanguages`, or when you run a Vale command. Selecting a configuration while idle also starts the server. In other workspaces it stays idle and the status item shows **Vale: Not running**.
 
-`vale.startOnLanguages` defaults to `markdown`, `mdx`, `plaintext`, `restructuredtext`, `asciidoc`, `html`, `xml`, `latex` and `org`. If you lint comments in code files (for example `go` or `python`) using only a user-level `~/.vale.ini`, add those language IDs to the setting, or set it to `["*"]` to always start the server as earlier versions did.
+`vale.startOnLanguages` defaults to `markdown`, `mdx`, `plaintext`, `restructuredtext`, `asciidoc`, `html`, `xml`, `latex`, `org`, `typst` and `markdoc`. If you lint comments in code files (for example `go` or `python`) using only a user-level `~/.vale.ini`, add those language IDs to the setting, or set it to `["*"]` to always start the server as earlier versions did.
 
 Once running, the server is only sent files that your Vale config can lint: the file patterns in sections that enable styles or individual rules (`[*.md]`, `[docs/**/*.rst]`) and the extensions mapped in `[formats]`. If the config has no sections, applies styles or individual rules globally, or can't be read, every file is sent, as before. Editing the config restarts the server so the list updates.
 
