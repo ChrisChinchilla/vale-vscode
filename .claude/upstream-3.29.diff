@@ -1,0 +1,55 @@
+diff --git a/.claude/notes/upstream-watch.md b/.claude/notes/upstream-watch.md
+new file mode 100644
+index 0000000..d233ccd
+--- /dev/null
++++ b/.claude/notes/upstream-watch.md
+@@ -0,0 +1,21 @@
++# Upstream release watch
++
++A weekly scheduled task reviews new `vale-cli/vale` and `vale-cli/vale-ls`
++releases and records the last tags reviewed here. It pushes a branch and
++notifies, but never opens a PR.
++
++Last reviewed: Vale v3.29.0 (2026-12-01), vale-ls v0.6.0 (no new release).
++`LSP_TAG` is v0.6.0, so nothing to bump.
++
++## Review of Vale 3.27.0-3.29.0 (from commit history)
++Needed no extension work (handled by the `vale` binary):
++- `.yaml` rule files now load alongside `.yml`; the extension never filtered
++  on the suffix.
++- `IgnoredPaths` config key, `Lang`-driven language models downloaded on
++  `sync`, tree-sitter grammars as WebAssembly, native reStructuredText,
++  AsciiDoc, Markdoc, LaTeX and Typst reading, performance work.
++- `vale ls-metrics` takes several paths; `src/cli.ts` still passes one.
++Done: added `typst` and `markdoc` to the `vale.startOnLanguages` default.
++Open (check release notes, not just commits): any new minimum-version
++thresholds for `vale.valeCLI` features; whether the slimmer Docker image in
++3.28/3.29 drops tools the Docker wrapper relies on.
+diff --git a/README.md b/README.md
+index b0dc611..cafcdda 100644
+--- a/README.md
++++ b/README.md
+@@ -176,7 +176,7 @@ The troubleshooting commands are **Vale: Show Diagnostics**, **Vale: Show Config
+ 
+ The Vale language server starts only when it is needed. When your workspace has a Vale config file (`.vale.ini`, `_vale.ini`, or `.config/vale.ini`), when `vale.valeCLI.config` is set (including a configuration outside the workspace), when you open a file whose language is listed in `vale.startOnLanguages`, or when you run a Vale command. Selecting a configuration while idle also starts the server. In other workspaces it stays idle and the status item shows **Vale: Not running**.
+ 
+-`vale.startOnLanguages` defaults to `markdown`, `mdx`, `plaintext`, `restructuredtext`, `asciidoc`, `html`, `xml`, `latex` and `org`. If you lint comments in code files (for example `go` or `python`) using only a user-level `~/.vale.ini`, add those language IDs to the setting, or set it to `["*"]` to always start the server as earlier versions did.
++`vale.startOnLanguages` defaults to `markdown`, `mdx`, `plaintext`, `restructuredtext`, `asciidoc`, `html`, `xml`, `latex`, `org`, `typst` and `markdoc`. If you lint comments in code files (for example `go` or `python`) using only a user-level `~/.vale.ini`, add those language IDs to the setting, or set it to `["*"]` to always start the server as earlier versions did.
+ 
+ Once running, the server is only sent files that your Vale config can lint: the file patterns in sections that enable styles or individual rules (`[*.md]`, `[docs/**/*.rst]`) and the extensions mapped in `[formats]`. If the config has no sections, applies styles or individual rules globally, or can't be read, every file is sent, as before. Editing the config restarts the server so the list updates.
+ 
+diff --git a/package.json b/package.json
+index 485ef93..b6d1b28 100644
+--- a/package.json
++++ b/package.json
+@@ -308,7 +308,9 @@
+               "html",
+               "xml",
+               "latex",
+-              "org"
++              "org",
++              "typst",
++              "markdoc"
+             ],
+             "order": 0,
+             "markdownDescription": "Language IDs that start the Vale language server when a file in that language is open. The server also starts when the workspace has a Vale config file (`.vale.ini`, `_vale.ini`, or `.config/vale.ini`), when `#vale.valeCLI.config#` is set (including outside the workspace), or when you run a Vale command. Selecting a configuration while idle also starts the server. Add IDs such as `go` or `python` to lint comments in code files, or use `[\"*\"]` to always start. Changing it starts the server if a matching file is already open."
