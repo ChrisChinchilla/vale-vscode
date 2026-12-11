@@ -53,6 +53,25 @@ export class ClientLifecycleQueue {
   }
 }
 
+/**
+ * Runs `run` for each item in order. A failure doesn't stop the rest; the
+ * first one is rethrown once every item has run.
+ */
+export async function runForEach<T>(
+  items: readonly T[],
+  run: (item: T) => Promise<void>
+): Promise<void> {
+  const failures: unknown[] = [];
+  for (const item of items) {
+    try {
+      await run(item);
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (failures.length > 0) throw failures[0];
+}
+
 /** Config paths are interpreted relative to the server's working directory. */
 export function usesConfigFile(configPath: string, workspaceRoot: string | undefined, changedPath: string): boolean {
   return configPath.length > 0 &&

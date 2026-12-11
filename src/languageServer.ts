@@ -38,7 +38,7 @@ import {
   resolveValeSourceForFolder,
 } from "./config";
 import { clientKeyFor, noFolderClientKey } from "./workspaceFolders";
-import { ClientLifecycleQueue, usesConfigFile } from "./clientLifecycle";
+import { ClientLifecycleQueue, runForEach, usesConfigFile } from "./clientLifecycle";
 import { isServerReplaceFix } from "./codeActions";
 import {
   ensureDockerWrapperScript,
@@ -496,6 +496,13 @@ async function startClient(
   const key = clientKeyFor(folder);
   await stopClient(key);
 
+  // A folder listed in the workspace file can be gone from disk. Starting the
+  // server there fails with an ENOENT that names the server binary instead.
+  if (folder?.uri.scheme === "file" && !fs.existsSync(folder.uri.fsPath)) {
+    logDiagnostic(`Skipping workspace folder ${folder.uri.fsPath}: not found on disk`);
+    return;
+  }
+
   const workspaceRoot = folder?.uri.fsPath;
   const configuration = vscode.workspace.getConfiguration(undefined, folder?.uri);
 
@@ -679,7 +686,7 @@ async function startClient(
 
 /**
  * Starts one client per current workspace folder (or one unscoped client if
- * there are none).
+ * there are none). A folder that fails to start doesn't stop the others.
  */
 export async function startClientsForCurrentWorkspace(
   serverPath: string,
@@ -687,9 +694,9 @@ export async function startClientsForCurrentWorkspace(
 ): Promise<void> {
   const folders = vscode.workspace.workspaceFolders;
   if (folders && folders.length > 0) {
-    for (const folder of folders) {
-      await startClientForFolder(serverPath, context, folder);
-    }
+    await runForEach(folders, (folder) =>
+      startClientForFolder(serverPath, context, folder)
+    );
   } else {
     await startClientForFolder(serverPath, context, undefined);
   }

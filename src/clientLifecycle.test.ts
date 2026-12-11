@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as path from "node:path";
-import { ClientLifecycleQueue, usesConfigFile } from "./clientLifecycle";
+import { ClientLifecycleQueue, runForEach, usesConfigFile } from "./clientLifecycle";
 
 function gate() {
   let release!: () => void;
@@ -53,4 +53,17 @@ test("shared configurations match absolute and workspace-relative paths", () => 
   assert.equal(usesConfigFile("../a/.vale.ini", path.join(root, "b"), changed), true);
   assert.equal(usesConfigFile(".vale.ini", path.join(root, "b"), changed), false);
   assert.equal(usesConfigFile("", root, changed), false);
+});
+
+test("runForEach runs every item and rethrows the first failure", async () => {
+  const started: string[] = [];
+  await assert.rejects(
+    runForEach(["a", "missing", "b", "broken"], async (folder) => {
+      started.push(folder);
+      if (folder === "missing" || folder === "broken") throw new Error(folder);
+    }),
+    /^Error: missing$/
+  );
+  assert.deepEqual(started, ["a", "missing", "b", "broken"]);
+  await runForEach([], async () => { throw new Error("never"); });
 });

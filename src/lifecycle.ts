@@ -65,13 +65,15 @@ export async function activate(context: ExtensionContext): Promise<void> {
   const startLanguageServer = async () => {
     serverStarted = true;
     const serverPath = await ensureLanguageServerBinary(context);
-    await startClientsForCurrentWorkspace(serverPath, context);
+    // Registered first, so a folder that fails to start doesn't leave the
+    // window without them.
     if (!watchersRegistered) {
       registerWorkspaceFolderWatcher(context, serverPath);
       registerConfigurationWatcher(context, serverPath);
       registerValeConfigFileWatcher(context, serverPath);
       watchersRegistered = true;
     }
+    await startClientsForCurrentWorkspace(serverPath, context);
   };
 
   // The server starts lazily: only once the workspace has a Vale config file,
