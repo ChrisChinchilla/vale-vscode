@@ -1178,12 +1178,18 @@ describe("shouldStartForLanguages", () => {
 });
 
 describe("buildDocumentSelectorPatterns", () => {
+  // Vale's own config files are sent whatever the sections say.
+  const withConfigFiles = (root: string | undefined, ...patterns: string[]) => [
+    ...patterns,
+    ...VALE_CONFIG_FILE_PATTERNS.map((name) => (root ? `${root}/**/${name}` : `**/${name}`)),
+  ];
+
   test("builds patterns from section globs, anchored to the folder", () => {
     assert.deepEqual(
       buildDocumentSelectorPatterns("/work/proj", {
         SBaseStyles: { "*.{md,txt}": ["Vale"], "docs/**/*.rst": ["Vale"] },
       }),
-      ["/work/proj/**/*.{md,txt}", "/work/proj/docs/**/*.rst"]
+      withConfigFiles("/work/proj", "/work/proj/**/*.{md,txt}", "/work/proj/docs/**/*.rst")
     );
   });
 
@@ -1193,13 +1199,13 @@ describe("buildDocumentSelectorPatterns", () => {
         SBaseStyles: { "*.md": ["Vale"] },
         SChecks: { "*.md": {}, "*.txt": { "Vale.Spelling": true } },
       }),
-      ["/work/proj/**/*.md", "/work/proj/**/*.txt"]
+      withConfigFiles("/work/proj", "/work/proj/**/*.md", "/work/proj/**/*.txt")
     );
     assert.deepEqual(
       buildDocumentSelectorPatterns("/work/proj", {
         SChecks: { "*.txt": { "Vale.Spelling": true } },
       }),
-      ["/work/proj/**/*.txt"]
+      withConfigFiles("/work/proj", "/work/proj/**/*.txt")
     );
   });
 
@@ -1218,7 +1224,7 @@ describe("buildDocumentSelectorPatterns", () => {
         SBaseStyles: { "*.md": ["Vale"] },
         Formats: { mdx: "md" },
       }),
-      ["/work/proj/**/*.md", "/work/proj/**/*.mdx"]
+      withConfigFiles("/work/proj", "/work/proj/**/*.md", "/work/proj/**/*.mdx")
     );
   });
 
@@ -1243,11 +1249,48 @@ describe("buildDocumentSelectorPatterns", () => {
       buildDocumentSelectorPatterns("C:\\work\\proj\\", {
         SBaseStyles: { "*.md": ["Vale"] },
       }),
-      ["C:/work/proj/**/*.md"]
+      withConfigFiles("C:/work/proj", "C:/work/proj/**/*.md")
     );
     assert.deepEqual(
       buildDocumentSelectorPatterns(undefined, { SBaseStyles: { "*.md": ["Vale"] } }),
-      ["**/*.md"]
+      withConfigFiles(undefined, "**/*.md")
+    );
+  });
+
+  test("keeps every file for a glob VS Code can't match the way Vale does", () => {
+    // Without `**`, Vale's `*` and `?` cross `/`; a leading `!` negates.
+    for (const glob of ["docs/*.md", "README*", "*guide*.md", "?.md", "!drafts/**/*.md"]) {
+      assert.equal(
+        buildDocumentSelectorPatterns("/work/proj", {
+          SBaseStyles: { "*.md": ["Vale"], [glob]: ["Vale"] },
+        }),
+        undefined,
+        glob
+      );
+    }
+  });
+
+  test("includes rule files on the styles paths inside the folder", () => {
+    assert.deepEqual(
+      buildDocumentSelectorPatterns("/work/proj", {
+        SBaseStyles: { "*.md": ["Vale"] },
+        Paths: ["/home/me/.config/vale/styles", "/work/proj/.github/styles/"],
+      }),
+      [...withConfigFiles("/work/proj", "/work/proj/**/*.md"), "/work/proj/.github/styles/**/*.yml"]
+    );
+    assert.deepEqual(
+      buildDocumentSelectorPatterns("c:\\work\\proj", {
+        SBaseStyles: { "*.md": ["Vale"] },
+        Paths: ["C:\\work\\proj\\styles"],
+      }),
+      [...withConfigFiles("c:/work/proj", "c:/work/proj/**/*.md"), "c:/work/proj/styles/**/*.yml"]
+    );
+    assert.deepEqual(
+      buildDocumentSelectorPatterns(undefined, {
+        SBaseStyles: { "*.md": ["Vale"] },
+        Paths: ["/home/me/styles"],
+      }),
+      [...withConfigFiles(undefined, "**/*.md"), "/home/me/styles/**/*.yml"]
     );
   });
 });

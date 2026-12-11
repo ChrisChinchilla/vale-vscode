@@ -970,15 +970,30 @@ export interface ValeGlobConfig {
   GChecks?: Record<string, unknown> | null;
   GBaseStyles?: Record<string, unknown> | unknown[] | null;
   Formats?: Record<string, string> | null;
+  Paths?: string[] | null;
+}
+
+/**
+ * Whether a VS Code pattern can stand in for a Vale section glob. A leading
+ * `!` negates the section, and without `**` Vale's `*` and `?` also match
+ * `/`, so `docs/*.md` covers `docs/guide/intro.md`.
+ */
+function canNarrowTo(glob: string): boolean {
+  if (glob.startsWith("!")) return false;
+  if (glob.includes("**")) return true;
+  return !glob.includes("/") && !/\?|.\*/.test(glob);
 }
 
 /**
  * Builds the absolute file patterns the language client should send to
  * vale-ls, from the section globs in the Vale config (`[*.md]`,
- * `[docs/**\/*.rst]`) and the extensions it maps with `[formats]`. Returns
- * `undefined`, meaning "every file", when the config cannot be read, has no
- * sections, or applies styles to everything - so narrowing never hides a
- * file Vale would have linted, and config errors still surface.
+ * `[docs/**\/*.rst]`) and the extensions it maps with `[formats]`. Vale's
+ * config files and the rule files on its `StylesPath` are always included,
+ * since vale-ls offers hover and completion for them. Returns `undefined`,
+ * meaning "every file", when the config cannot be read, has no sections,
+ * applies styles to everything, or has a glob VS Code can't match the way
+ * Vale does - so narrowing never hides a file Vale would have linted, and
+ * config errors still surface.
  */
 export function buildDocumentSelectorPatterns(
   folderPath: string | undefined,
@@ -991,20 +1006,37 @@ export function buildDocumentSelectorPatterns(
   const globs = [...new Set([
     ...Object.keys(config.SBaseStyles ?? {}),
     ...Object.keys(config.SChecks ?? {}),
-  ])];
-  if (hasGlobalRules || globs.length === 0 || globs.includes("*")) {
+  ])].map((raw) => raw.replace(/\\/g, "/").replace(/^\.\//, ""));
+  if (
+    hasGlobalRules ||
+    globs.length === 0 ||
+    globs.includes("*") ||
+    !globs.every(canNarrowTo)
+  ) {
     return undefined;
   }
 
   const root = folderPath?.replace(/\\/g, "/").replace(/\/+$/, "");
   const anywhere = (glob: string) => (root ? `${root}/**/${glob}` : `**/${glob}`);
   const patterns = new Set<string>();
-  for (const raw of globs) {
-    const glob = raw.replace(/\\/g, "/").replace(/^\.\//, "");
+  for (const glob of globs) {
     patterns.add(glob.includes("/") ? (root ? `${root}/${glob}` : `**/${glob}`) : anywhere(glob));
   }
   for (const extension of Object.keys(config.Formats ?? {})) {
     patterns.add(anywhere(`*.${extension.replace(/^\./, "")}`));
+  }
+  for (const name of VALE_CONFIG_FILE_PATTERNS) {
+    patterns.add(anywhere(name));
+  }
+  // Rule files, for the styles directories inside this folder. The folder's
+  // own spelling of the path is kept: Windows drive letters differ in case.
+  for (const raw of config.Paths ?? []) {
+    const dir = raw.replace(/\\/g, "/").replace(/\/+$/, "");
+    if (!root) {
+      patterns.add(`${dir}/**/*.yml`);
+    } else if (`${dir}/`.toLowerCase().startsWith(`${root}/`.toLowerCase())) {
+      patterns.add(`${root}${dir.slice(root.length)}/**/*.yml`);
+    }
   }
   return [...patterns];
 }
