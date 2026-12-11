@@ -52,6 +52,7 @@ import {
   sanitizeVocabularyWord,
   sha256Hex,
   shellQuoteSingle,
+  stylesPathFromConfig,
   shouldWarnBeforeLinting,
   verifyChecksum,
 } from "./utils";
@@ -1249,6 +1250,26 @@ describe("buildDocumentSelectorPatterns", () => {
       buildDocumentSelectorPatterns(undefined, { SBaseStyles: { "*.md": ["Vale"] } }),
       ["**/*.md"]
     );
+  });
+});
+
+describe("stylesPathFromConfig", () => {
+  test("takes the last path, after the global styles directory", () => {
+    assert.equal(
+      stylesPathFromConfig({ Paths: ["/home/me/.config/vale/styles", "/work/proj/styles"] }),
+      "/work/proj/styles"
+    );
+  });
+
+  // With `vale.valeCLI.noGlobal`, Vale lists the project's StylesPath alone.
+  test("takes the only path when Vale lists no global directory", () => {
+    assert.equal(stylesPathFromConfig({ Paths: ["/work/proj/styles"] }), "/work/proj/styles");
+  });
+
+  test("returns null when there is no usable path", () => {
+    for (const config of [null, {}, { Paths: [] }, { Paths: "styles" }, { Paths: [""] }]) {
+      assert.equal(stylesPathFromConfig(config), null);
+    }
   });
 });
 

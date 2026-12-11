@@ -7,6 +7,7 @@ import {
   buildDockerRunArgs,
   buildValeConfigArgs,
   buildValeSpawnOptions,
+  stylesPathFromConfig,
   valeCommandName,
 } from "./utils";
 import type { ProbeResult, ValeExecutionOptions, ValeGlobConfig } from "./utils";
@@ -247,12 +248,8 @@ export async function getStylesPathsFromVale(
       workspaceRoot,
       execution
     );
-    const config = JSON.parse(stdout);
-    // Vale returns the config with Paths array containing the styles paths
-    if (config.Paths && Array.isArray(config.Paths) && config.Paths.length > 0) {
-      // TODO: Hacky. But by default Vale adds a path above to the Application support folder which I don't think many use, and the second in the array is likely the right one.
-      return config.Paths[1];
-    }
+    const stylesPath = stylesPathFromConfig(JSON.parse(stdout));
+    if (stylesPath) return stylesPath;
     console.error("No Paths found in Vale config");
   } catch (error) {
     console.error("Failed to read Vale config:", error);
