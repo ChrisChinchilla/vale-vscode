@@ -963,6 +963,18 @@ export function shouldStartForLanguages(
   return false;
 }
 
+/**
+ * The `StylesPath` in `vale ls-config` output: the last of `Paths`, as in
+ * Vale itself. The global styles directory comes first when there is one;
+ * `--no-global` and a config with no global directory leave a single entry.
+ */
+export function stylesPathFromConfig(config: unknown): string | null {
+  const paths = (config as { Paths?: unknown } | null)?.Paths;
+  if (!Array.isArray(paths)) return null;
+  const last = paths.at(-1);
+  return typeof last === "string" && last ? last : null;
+}
+
 /** The parts of `vale ls-config` output that say which files Vale lints. */
 export interface ValeGlobConfig {
   SBaseStyles?: Record<string, unknown> | null;
